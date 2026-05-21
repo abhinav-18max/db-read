@@ -1,9 +1,9 @@
 {
   "name": "db-read",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read-only MCP server for PostgreSQL, MySQL, and MongoDB.",
   "type": "module",
-  "bin": "dist/cli.js",
+  "bin": { "db-read": "dist/cli.js" },
   "files": [
     "dist",
     ".db-read.example.yml",
