@@ -3,9 +3,7 @@
   "version": "0.1.0",
   "description": "Read-only MCP server for PostgreSQL, MySQL, and MongoDB.",
   "type": "module",
-  "bin": {
-    "db-read": "./dist/cli.js"
-  },
+  "bin": "dist/cli.js",
   "files": [
     "dist",
     ".db-read.example.yml",
@@ -14,6 +12,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx src/cli.ts serve --env dev --config .db-read.yml",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

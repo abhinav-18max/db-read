@@ -15,6 +15,14 @@ describe("assertReadOnlySql", () => {
   it("rejects multiple statements", () => {
     expect(() => assertReadOnlySql("select 1; select 2")).toThrow(ValidationError);
   });
+
+  it("rejects SELECT INTO (table creation)", () => {
+    expect(() => assertReadOnlySql("select * into new_table from users")).toThrow(ValidationError);
+  });
+
+  it("rejects SELECT INTO OUTFILE (filesystem write)", () => {
+    expect(() => assertReadOnlySql("select * into outfile '/tmp/data.csv' from users")).toThrow(ValidationError);
+  });
 });
 
 describe("assertSafeMongoPipeline", () => {

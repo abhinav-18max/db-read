@@ -15,6 +15,7 @@ const FORBIDDEN_SQL_PATTERNS = [
   /\bcreate\b/i,
   /\bgrant\b/i,
   /\brevoke\b/i,
+  /\binto\b/i,
   /\bcopy\b/i,
   /\bmerge\b/i,
   /\bcall\b/i,
