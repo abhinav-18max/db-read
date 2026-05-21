@@ -1,0 +1,5 @@
+node_modules
+dist
+.db-read.yml
+.DS_Store
+coverage

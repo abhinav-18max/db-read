@@ -1,0 +1,28 @@
+version: 1
+defaultEnvironment: dev
+defaults:
+  timeoutMs: 10000
+  maxRows: 1000
+  maxDocuments: 1000
+environments:
+  dev:
+    connections:
+      local_pg:
+        kind: postgres
+        uri: postgresql://readonly:readonly@localhost:5432/app
+      hosted_mysql:
+        kind: mysql
+        host: mysql.example.com
+        port: 3306
+        user: readonly
+        password: change-me
+        database: billing
+        ssl: true
+      local_mongo:
+        kind: mongodb
+        uri: mongodb://readonly:readonly@localhost:27017
+        database: analytics
+  staging:
+    connections: {}
+  prod:
+    connections: {}

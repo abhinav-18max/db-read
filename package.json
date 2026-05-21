@@ -1,0 +1,47 @@
+{
+  "name": "db-read",
+  "version": "0.1.0",
+  "description": "Read-only MCP server for PostgreSQL, MySQL, and MongoDB.",
+  "type": "module",
+  "bin": {
+    "db-read": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    ".db-read.example.yml",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx src/cli.ts serve --env dev --config .db-read.yml",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "keywords": [
+    "mcp",
+    "database",
+    "postgres",
+    "mysql",
+    "mongodb",
+    "read-only"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "mongodb": "^6.21.0",
+    "mysql2": "^3.22.3",
+    "pg": "^8.21.0",
+    "yaml": "^2.9.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.1",
+    "@types/pg": "^8.20.0",
+    "tsx": "^4.22.3",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.7"
+  }
+}
