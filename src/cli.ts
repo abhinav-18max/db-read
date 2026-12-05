@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import process from "node:process";
 import { loadConfig } from "./config/loadConfig.js";
-import { ConfigError, ExecutionError, ValidationError } from "./lib/errors.js";
+import { ConfigError, ExecutionError, ValidationError, redactSecrets } from "./lib/errors.js";
 import { startMcpServer } from "./mcp/server.js";
 
 async function main(): Promise<void> {
@@ -97,6 +97,6 @@ main().catch((error: unknown) => {
   const message = error instanceof ConfigError || error instanceof ValidationError || error instanceof ExecutionError
     ? error.message
     : String(error);
-  process.stderr.write(`${message}\n`);
+  process.stderr.write(`${redactSecrets(message)}\n`);
   process.exitCode = 1;
 });

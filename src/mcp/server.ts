@@ -5,13 +5,18 @@ import { createAdapter } from "../adapters/createAdapter.js";
 import { maskConnection } from "../config/loadConfig.js";
 import type { LoadedConfig } from "../config/loadConfig.js";
 import { ExecutionError, ValidationError } from "../lib/errors.js";
+import { serializeWithinLimit } from "../lib/fitResult.js";
+import { createRequire } from "node:module";
+
+const { version: packageVersion } = createRequire(import.meta.url)("../../package.json") as { version: string };
 
 export async function startMcpServer(config: LoadedConfig): Promise<void> {
   const server = new McpServer({
     name: "db-read",
-    version: "0.1.0"
+    version: packageVersion
   });
 
+  const maxResultBytes = config.defaults.maxResultBytes;
   const adapters = new Map(
     Array.from(config.activeEnvironment.connections.values()).map((connection) => [connection.name, createAdapter(connection)])
   );
@@ -131,7 +136,7 @@ export async function startMcpServer(config: LoadedConfig): Promise<void> {
       return {
         content: [{
           type: "text",
-          text: JSON.stringify(result, null, 2)
+          text: serializeWithinLimit(result, maxResultBytes)
         }]
       };
     }
@@ -164,7 +169,7 @@ export async function startMcpServer(config: LoadedConfig): Promise<void> {
       return {
         content: [{
           type: "text",
-          text: JSON.stringify(result, null, 2)
+          text: serializeWithinLimit(result, maxResultBytes)
         }]
       };
     }
@@ -197,7 +202,7 @@ export async function startMcpServer(config: LoadedConfig): Promise<void> {
       return {
         content: [{
           type: "text",
-          text: JSON.stringify(result, null, 2)
+          text: serializeWithinLimit(result, maxResultBytes)
         }]
       };
     }

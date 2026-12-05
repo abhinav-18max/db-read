@@ -1,7 +1,7 @@
 import { MongoClient, type Document } from "mongodb";
 import { buildMongoConnectionOptions } from "../config/loadConfig.js";
-import { ExecutionError } from "../lib/errors.js";
-import { assertSafeMongoCollection, assertSafeMongoPipeline } from "../lib/mongoGuard.js";
+import { ExecutionError, describeError } from "../lib/errors.js";
+import { assertSafeMongoCollection, assertSafeMongoFilter, assertSafeMongoPipeline } from "../lib/mongoGuard.js";
 import type { LoadedConnection, MongoQueryResult, SchemaOverview } from "../lib/types.js";
 import type { DatabaseAdapter } from "./base.js";
 
@@ -29,7 +29,8 @@ export class MongoAdapter implements DatabaseAdapter {
   async getSchemaOverview(): Promise<SchemaOverview> {
     try {
       const database = this.#client.db(this.#databaseName);
-      const collections = await database.listCollections({}, { nameOnly: true }).toArray();
+      const collections = (await database.listCollections({}, { nameOnly: true }).toArray())
+        .filter((collection) => !collection.name.startsWith("system."));
       return {
         connection: this.connection.name,
         kind: this.connection.kind,
@@ -39,17 +40,18 @@ export class MongoAdapter implements DatabaseAdapter {
         }
       };
     } catch (error: unknown) {
-      throw new ExecutionError(`MongoDB schema lookup failed: ${String(error)}`);
+      throw new ExecutionError(`MongoDB schema lookup failed: ${describeError(error)}`);
     }
   }
 
   async runMongoFind(collection: string, filter: Record<string, unknown>, limit?: number): Promise<MongoQueryResult> {
     assertSafeMongoCollection(collection);
+    assertSafeMongoFilter(filter);
 
     try {
       const database = this.#client.db(this.#databaseName);
       const resolvedLimit = Math.min(limit ?? this.connection.defaults.maxDocuments, this.connection.defaults.maxDocuments);
-      const cursor = database.collection(collection).find(filter).limit(resolvedLimit + 1);
+      const cursor = database.collection(collection).find(filter, { maxTimeMS: this.connection.defaults.timeoutMs }).limit(resolvedLimit + 1);
       const documents = await cursor.toArray();
       return {
         documents: documents.slice(0, resolvedLimit) as Array<Record<string, unknown>>,
@@ -57,7 +59,7 @@ export class MongoAdapter implements DatabaseAdapter {
         truncated: documents.length > resolvedLimit
       };
     } catch (error: unknown) {
-      throw new ExecutionError(`MongoDB find failed: ${String(error)}`);
+      throw new ExecutionError(`MongoDB find failed: ${describeError(error)}`);
     }
   }
 
@@ -69,14 +71,14 @@ export class MongoAdapter implements DatabaseAdapter {
       const database = this.#client.db(this.#databaseName);
       const resolvedLimit = Math.min(limit ?? this.connection.defaults.maxDocuments, this.connection.defaults.maxDocuments);
       const stages: Document[] = [...(pipeline as Document[]), { $limit: resolvedLimit + 1 }];
-      const documents = await database.collection(collection).aggregate(stages).toArray();
+      const documents = await database.collection(collection).aggregate(stages, { maxTimeMS: this.connection.defaults.timeoutMs }).toArray();
       return {
         documents: documents.slice(0, resolvedLimit) as Array<Record<string, unknown>>,
         count: Math.min(documents.length, resolvedLimit),
         truncated: documents.length > resolvedLimit
       };
     } catch (error: unknown) {
-      throw new ExecutionError(`MongoDB aggregate failed: ${String(error)}`);
+      throw new ExecutionError(`MongoDB aggregate failed: ${describeError(error)}`);
     }
   }
 

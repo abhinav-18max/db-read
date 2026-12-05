@@ -1,9 +1,11 @@
 {
   "name": "db-read",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Read-only MCP server for PostgreSQL, MySQL, and MongoDB.",
   "type": "module",
-  "bin": { "db-read": "dist/cli.js" },
+  "bin": {
+    "db-read": "dist/cli.js"
+  },
   "files": [
     "dist",
     ".db-read.example.yml",
@@ -42,5 +44,13 @@
     "tsx": "^4.22.3",
     "typescript": "^6.0.3",
     "vitest": "^4.1.7"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abhinav-18max/db-read.git"
+  },
+  "homepage": "https://github.com/abhinav-18max/db-read#readme",
+  "bugs": {
+    "url": "https://github.com/abhinav-18max/db-read/issues"
   }
 }

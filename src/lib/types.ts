@@ -4,6 +4,7 @@ export interface ConfigDefaults {
   timeoutMs: number;
   maxRows: number;
   maxDocuments: number;
+  maxResultBytes: number;
 }
 
 interface BaseConnectionConfig {
@@ -15,6 +16,7 @@ interface BaseConnectionConfig {
   password?: string;
   database?: string;
   ssl?: boolean;
+  sslAllowInvalidCertificates?: boolean;
   options?: Record<string, string | number | boolean>;
 }
 

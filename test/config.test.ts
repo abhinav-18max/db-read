@@ -2,7 +2,7 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadConfig } from "../src/config/loadConfig.js";
+import { buildSqlConnectionOptions, loadConfig } from "../src/config/loadConfig.js";
 import { ConfigError } from "../src/lib/errors.js";
 
 describe("loadConfig", () => {
@@ -53,6 +53,62 @@ environments:
 `);
 
     await expect(loadConfig({ configPath: file })).rejects.toBeInstanceOf(ConfigError);
+  });
+
+  it("expands ${ENV} references", async () => {
+    process.env.DB_READ_TEST_PASSWORD = "s3cret";
+    const file = await writeConfig(`
+version: 1
+environments:
+  dev:
+    connections:
+      pg:
+        kind: postgres
+        host: localhost
+        user: readonly
+        password: \${DB_READ_TEST_PASSWORD}
+        database: app
+`);
+
+    const loaded = await loadConfig({ configPath: file });
+    expect(loaded.activeEnvironment.connections.get("pg")?.config.password).toBe("s3cret");
+  });
+
+  it("fails on unset ${ENV} references", async () => {
+    delete process.env.DB_READ_TEST_MISSING;
+    const file = await writeConfig(`
+version: 1
+environments:
+  dev:
+    connections:
+      pg:
+        kind: postgres
+        uri: postgresql://readonly:\${DB_READ_TEST_MISSING}@localhost/app
+`);
+
+    await expect(loadConfig({ configPath: file })).rejects.toBeInstanceOf(ConfigError);
+  });
+
+  it("verifies TLS certificates by default", async () => {
+    const file = await writeConfig(`
+version: 1
+environments:
+  dev:
+    connections:
+      pg:
+        kind: postgres
+        uri: postgresql://readonly@localhost/app
+        ssl: true
+      lax:
+        kind: postgres
+        uri: postgresql://readonly@localhost/app
+        ssl: true
+        sslAllowInvalidCertificates: true
+`);
+
+    const loaded = await loadConfig({ configPath: file });
+    expect(buildSqlConnectionOptions(loaded.activeEnvironment.connections.get("pg")!).ssl).toEqual({ rejectUnauthorized: true });
+    expect(buildSqlConnectionOptions(loaded.activeEnvironment.connections.get("lax")!).ssl).toEqual({ rejectUnauthorized: false });
   });
 });
 

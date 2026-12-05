@@ -1,6 +1,6 @@
 import pg from "pg";
 import { buildSqlConnectionOptions } from "../config/loadConfig.js";
-import { ExecutionError } from "../lib/errors.js";
+import { ExecutionError, describeError } from "../lib/errors.js";
 import { assertReadOnlySql } from "../lib/sqlGuard.js";
 import type { LoadedConnection, SchemaOverview, SqlQueryResult } from "../lib/types.js";
 import type { DatabaseAdapter } from "./base.js";
@@ -32,7 +32,10 @@ export class PostgresAdapter implements DatabaseAdapter {
       limit $1
     `;
 
-    const result = await this.#pool.query(sql, [this.connection.defaults.maxRows]);
+    const result = await this.#readOnly((client) => client.query(sql, [this.connection.defaults.maxRows]))
+      .catch((error: unknown) => {
+        throw new ExecutionError(`PostgreSQL schema lookup failed: ${describeError(error)}`);
+      });
     const grouped = new Map<string, string[]>();
 
     for (const row of result.rows) {
@@ -55,7 +58,7 @@ export class PostgresAdapter implements DatabaseAdapter {
     const limitedSql = `select * from (${sql}) as db_read_subquery limit ${this.connection.defaults.maxRows + 1}`;
 
     try {
-      const result = await this.#pool.query(limitedSql);
+      const result = await this.#readOnly((client) => client.query(limitedSql));
       const rows = result.rows.slice(0, this.connection.defaults.maxRows);
       return {
         columns: result.fields.map((field: pg.FieldDef) => field.name),
@@ -64,7 +67,27 @@ export class PostgresAdapter implements DatabaseAdapter {
         truncated: result.rows.length > this.connection.defaults.maxRows
       };
     } catch (error: unknown) {
-      throw new ExecutionError(`PostgreSQL query failed: ${String(error)}`);
+      throw new ExecutionError(`PostgreSQL query failed: ${describeError(error)}`);
+    }
+  }
+
+  // Runs fn inside a READ ONLY transaction with a server-side statement timeout,
+  // so the database itself refuses writes and stops runaway queries.
+  async #readOnly<T>(fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+    const client = await this.#pool.connect();
+    let broken = false;
+
+    try {
+      await client.query("BEGIN READ ONLY");
+      await client.query(`SET LOCAL statement_timeout = ${Math.floor(this.connection.defaults.timeoutMs)}`);
+      return await fn(client);
+    } finally {
+      try {
+        await client.query("ROLLBACK");
+      } catch {
+        broken = true;
+      }
+      client.release(broken);
     }
   }
 
